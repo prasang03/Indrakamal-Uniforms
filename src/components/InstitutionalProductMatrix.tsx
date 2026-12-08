@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   GraduationCap, 
   Users, 
@@ -18,6 +18,7 @@ import { UniformCategory, UniformItem } from '../types';
 import { UNIFORM_CATALOG } from '../data/uniformCatalog';
 
 interface InstitutionalProductMatrixProps {
+  activeCategory?: UniformCategory;
   onSelectCategory?: (category: UniformCategory) => void;
   onOpenQuoteModal: () => void;
   onOpenSwatchModal: () => void;
@@ -33,6 +34,7 @@ interface SectorTab {
 }
 
 export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProps> = ({
+  activeCategory,
   onSelectCategory,
   onOpenQuoteModal,
   onOpenSwatchModal,
@@ -40,8 +42,17 @@ export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProp
   onSelectProduct,
   quoteUniformIds = [],
 }) => {
-  const [activeTab, setActiveTab] = useState<UniformCategory>('school');
+  const [activeTab, setActiveTab] = useState<UniformCategory>(
+    activeCategory && activeCategory !== 'all' ? activeCategory : 'school'
+  );
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    if (activeCategory && activeCategory !== 'all') {
+      setActiveTab(activeCategory);
+      setSearchQuery('');
+    }
+  }, [activeCategory]);
 
   const sectors: SectorTab[] = [
     { id: 'school', label: 'School & Shoes', icon: <GraduationCap className="w-4 h-4" /> },

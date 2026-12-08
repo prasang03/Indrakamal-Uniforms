@@ -149,6 +149,7 @@ export default function App() {
 
         {/* Multi-Sector Institutional Supply Matrix */}
         <InstitutionalProductMatrix
+          activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
           onOpenSwatchModal={() => setIsSwatchModalOpen(true)}
@@ -179,11 +180,11 @@ export default function App() {
       <Footer
         onSelectCategory={(cat) => {
           setActiveCategory(cat);
-          const elem = document.getElementById('uniform-catalog');
+          const elem =
+            document.getElementById('uniform-catalog') ||
+            document.getElementById('institutional-sectors');
           if (elem) {
             elem.scrollIntoView({ behavior: 'smooth' });
-          } else {
-            setIsSwatchModalOpen(true);
           }
         }}
         onOpenQuoteModal={() => setIsQuoteModalOpen(true)}
