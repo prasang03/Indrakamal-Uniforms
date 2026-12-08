@@ -12,7 +12,8 @@ import {
   Plus,
   Eye,
   Check,
-  X
+  X,
+  Maximize2
 } from 'lucide-react';
 import { UniformCategory, UniformItem } from '../types';
 import { UNIFORM_CATALOG } from '../data/uniformCatalog';
@@ -46,6 +47,7 @@ export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProp
     activeCategory && activeCategory !== 'all' ? activeCategory : 'school'
   );
   const [searchQuery, setSearchQuery] = useState('');
+  const [lightboxProduct, setLightboxProduct] = useState<UniformItem | null>(null);
 
   useEffect(() => {
     if (activeCategory && activeCategory !== 'all') {
@@ -53,6 +55,34 @@ export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProp
       setSearchQuery('');
     }
   }, [activeCategory]);
+
+  useEffect(() => {
+    if (!lightboxProduct) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxProduct(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxProduct]);
+
+  const handleImageError = (
+    e: React.SyntheticEvent<HTMLImageElement>,
+    item: UniformItem
+  ) => {
+    const img = e.currentTarget;
+    if (img.dataset.fallbackApplied === 'true') return;
+    const fallbackUrl =
+      item.fallbackImageUrl ||
+      (item.imageUrl.toLowerCase().endsWith('.webp')
+        ? item.imageUrl.replace(/\.webp$/i, '.png')
+        : '');
+    if (fallbackUrl && !img.src.endsWith(fallbackUrl)) {
+      img.dataset.fallbackApplied = 'true';
+      img.src = fallbackUrl;
+    }
+  };
 
   const sectors: SectorTab[] = [
     { id: 'school', label: 'School & Shoes', icon: <GraduationCap className="w-4 h-4" /> },
@@ -214,29 +244,41 @@ export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProp
                   key={item.id}
                   className="bg-white rounded-xl border border-slate-200 hover:border-slate-300 hover:shadow-sm transition-all flex flex-col justify-between overflow-hidden group"
                 >
-                  <div className="relative aspect-4/3 bg-white border-b border-slate-100 overflow-hidden flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setLightboxProduct(item)}
+                    className="relative w-full aspect-4/3 bg-white border-b border-slate-100 overflow-hidden flex items-center justify-center cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-inset"
+                    aria-label={`Open full image of ${item.name}`}
+                    title="Click to enlarge product image"
+                  >
                     <img
                       src={item.imageUrl}
                       alt={`${item.name} - Institutional Bulk Uniform Manufacturer`}
                       referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        if (item.fallbackImageUrl && e.currentTarget.src !== item.fallbackImageUrl) {
-                          e.currentTarget.src = item.fallbackImageUrl;
-                        }
-                      }}
+                      decoding="async"
+                      loading="eager"
+                      onError={(e) => handleImageError(e, item)}
                       className="w-full h-full object-contain p-1.5 object-center group-hover:scale-103 transition-transform duration-300"
-                      loading="lazy"
                     />
                     {item.badge && (
-                      <span className="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950">
+                      <span className="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-400 text-amber-950 pointer-events-none">
                         {item.badge}
                       </span>
                     )}
-                  </div>
+                    <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity pointer-events-none">
+                      <Maximize2 className="w-3 h-3" />
+                      <span>View</span>
+                    </span>
+                  </button>
 
                   <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
                     <div className="space-y-0.5">
-                      <h3 className="text-xs font-bold text-slate-900 line-clamp-1">
+                      <h3
+                        onClick={() => onSelectProduct && onSelectProduct(item)}
+                        className={`text-xs font-bold text-slate-900 line-clamp-1 ${
+                          onSelectProduct ? 'cursor-pointer hover:text-indigo-800 transition-colors' : ''
+                        }`}
+                      >
                         {item.name}
                       </h3>
                       <p className="text-[11px] text-slate-500 line-clamp-1">
@@ -306,6 +348,99 @@ export const InstitutionalProductMatrix: React.FC<InstitutionalProductMatrixProp
         </div>
 
       </div>
+
+      {/* Product Image Full-Resolution Lightbox */}
+      {lightboxProduct && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxProduct.name}
+          onClick={() => setLightboxProduct(null)}
+          className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 cursor-zoom-out animate-in fade-in duration-150"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxProduct(null)}
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors shadow-lg z-10"
+            aria-label="Close product image"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-4xl max-h-[92vh] bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col cursor-default"
+          >
+            <div className="flex-1 min-h-0 bg-white p-3 sm:p-5 flex items-center justify-center overflow-hidden">
+              <img
+                src={lightboxProduct.imageUrl}
+                alt={lightboxProduct.name}
+                referrerPolicy="no-referrer"
+                decoding="async"
+                onError={(e) => handleImageError(e, lightboxProduct)}
+                className="max-h-[70vh] max-w-full object-contain rounded-lg"
+              />
+            </div>
+
+            <div className="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate font-heading">
+                  {lightboxProduct.name}
+                </h3>
+                <p className="text-xs text-slate-600 truncate">
+                  {lightboxProduct.fabricComposition} • <strong className="text-slate-900">{lightboxProduct.priceRangeEstimate}</strong>
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {onSelectProduct && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const productToOpen = lightboxProduct;
+                      setLightboxProduct(null);
+                      onSelectProduct(productToOpen);
+                    }}
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-full transition-colors"
+                  >
+                    <Eye className="w-3.5 h-3.5 text-slate-500" />
+                    <span>View Full Specs</span>
+                  </button>
+                )}
+
+                {onAddToQuote && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onAddToQuote(
+                        lightboxProduct,
+                        lightboxProduct.colorOptions[0]?.name || ''
+                      );
+                    }}
+                    className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold rounded-full transition-colors ${
+                      quoteUniformIds.includes(lightboxProduct.id)
+                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                        : 'bg-indigo-900 hover:bg-indigo-800 text-white'
+                    }`}
+                  >
+                    {quoteUniformIds.includes(lightboxProduct.id) ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>In Quote</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add Quote</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

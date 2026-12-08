@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { UniformItem } from '../types';
 import { 
   X, 
@@ -33,9 +33,35 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [activeTab, setActiveTab] = useState<'specs' | 'sizing' | 'customization'>('specs');
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isZoomed) {
+          setIsZoomed(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isZoomed, onClose]);
+
   if (!product) return null;
 
-  const unitMultiplier = measurementUnit === 'cm' ? 2.54 : 1;
+  const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const img = e.currentTarget;
+    if (img.dataset.fallbackApplied === 'true') return;
+    const fallbackUrl =
+      product.fallbackImageUrl ||
+      (product.imageUrl.toLowerCase().endsWith('.webp')
+        ? product.imageUrl.replace(/\.webp$/i, '.png')
+        : '');
+    if (fallbackUrl && !img.src.endsWith(fallbackUrl)) {
+      img.dataset.fallbackApplied = 'true';
+      img.src = fallbackUrl;
+    }
+  };
 
   const formatUnit = (valInches: number) => {
     if (measurementUnit === 'cm') {
@@ -45,9 +71,13 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-200">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-6 animate-in fade-in duration-200"
+    >
       <div 
         id="product-detail-modal-container"
+        onClick={(e) => e.stopPropagation()}
         className="relative bg-white w-full max-w-4xl rounded-2xl sm:rounded-[2.5rem] shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh] sm:max-h-[92vh]"
       >
         {/* Modal Header */}
@@ -85,11 +115,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   alt={product.name}
                   decoding="async"
                   referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    if (product.fallbackImageUrl && e.currentTarget.src !== product.fallbackImageUrl) {
-                      e.currentTarget.src = product.fallbackImageUrl;
-                    }
-                  }}
+                  onError={handleImageError}
                   className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.02]"
                 />
                 
@@ -442,6 +468,9 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
             <img
               src={product.imageUrl}
               alt={product.name}
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={handleImageError}
               className="max-h-[82vh] max-w-full object-contain rounded-lg"
             />
           </div>
